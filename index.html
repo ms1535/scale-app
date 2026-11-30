@@ -521,6 +521,20 @@ function saveFor(uid, r, src) {
   // used to advance it too, silently dropping the weigh-in that was waiting for a name.
   lastSaved = rec; viewing = uid;
   say('Saved ' + fmt(rec.kg) + ' ' + settings.unit + ' for ' + person(uid).name + '.');
+  const p = person(uid), comp = bodyComp(rec.kg, rec.ohms, p);
+  fetch('http://192.168.86.221/api/webhook/scale_log_ms1535', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      person: p ? p.name : 'Unknown',
+      kg: rec.kg,
+      lb: +(rec.kg * 2.20462262).toFixed(1),
+      ohms: rec.ohms,
+      body_fat_pct: comp ? +comp.fatPct.toFixed(1) : null,
+      bmi: comp ? +comp.bmi.toFixed(1) : null,
+      t: rec.t,
+    }),
+  }).catch(() => {});
   renderAll();
   return true;
 }

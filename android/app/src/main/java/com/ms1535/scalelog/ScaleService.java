@@ -282,6 +282,29 @@ public class ScaleService extends Service {
         Store.noteSave(this, r.kg);
         if (uid != null) Store.noteWeight(this, uid, r.kg);
         String w = Store.weight(this, r.kg);
+        final String haPerson = uid != null ? Store.nameOf(this, uid) : "Unknown";
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                    new java.net.URL("http://192.168.86.221/api/webhook/scale_log_ms1535").openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                conn.setDoOutput(true);
+                JSONObject payload = new JSONObject();
+                payload.put("person", haPerson);
+                payload.put("kg", Math.round(r.kg * 1000) / 1000.0);
+                payload.put("lb", Math.round(r.kg * 2.20462262 * 10) / 10.0);
+                payload.put("ohms", r.ohms > 0 ? r.ohms : JSONObject.NULL);
+                payload.put("t", System.currentTimeMillis());
+                try (java.io.OutputStream os = conn.getOutputStream()) {
+                    os.write(payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                conn.getResponseCode();
+                conn.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
         Notes.saved(this, uid != null
                 ? "Saved " + w + " for " + Store.nameOf(this, uid)
                 : w + " weighed. Open Scale Log to say who it was.");
